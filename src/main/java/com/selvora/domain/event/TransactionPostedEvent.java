@@ -13,11 +13,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@EqualsAndHashCode(callSuper = false)
+@EqualsAndHashCode(callSuper = true)
 public class TransactionPostedEvent extends LedgerEvent {
 
     private Long transactionId;
-    private Long userId;
     private String description;
     private BigDecimal amount;
     private int entryCount;
@@ -26,10 +25,10 @@ public class TransactionPostedEvent extends LedgerEvent {
 
     public TransactionPostedEvent(Long transactionId, Long userId, String description, BigDecimal amount, int entryCount) {
         this.transactionId = transactionId;
-        this.userId = userId;
         this.description = description;
         this.amount = amount;
         this.entryCount = entryCount;
+        this.setUserId(userId);
         this.setEventId(generateEventId());
         this.setAggregateId(transactionId);
         this.setAggregateType("TRANSACTION");

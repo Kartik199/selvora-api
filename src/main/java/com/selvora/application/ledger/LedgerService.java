@@ -75,7 +75,7 @@ public class LedgerService {
         for (EntryRequest entryRequest : request.getEntries()) {
             Account account = accountRepository.findById(entryRequest.getAccountId()).orElseThrow();
 
-            Entry entry = Entry.builder().transactionId(transaction.getId()).account(account).type(Entry.EntryType.valueOf(entryRequest.getType())).amount(entryRequest.getAmount()).description(entryRequest.getDescription()).referenceType(entryRequest.getReferenceType()).referenceId(entryRequest.getReferenceId()).unitPrice(entryRequest.getUnitPrice()).quantity(entryRequest.getQuantity()).build();
+            Entry entry = Entry.builder().transaction(transaction).account(account).type(Entry.EntryType.valueOf(entryRequest.getType())).amount(entryRequest.getAmount()).description(entryRequest.getDescription()).referenceType(entryRequest.getReferenceType()).referenceId(entryRequest.getReferenceId()).unitPrice(entryRequest.getUnitPrice()).quantity(entryRequest.getQuantity()).build();
 
             transaction.getEntries().add(entry);
         }

@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 /**
  * Entry Entity
- * 
+ * <p>
  * Represents a single entry (debit or credit) in a transaction.
  * Part of double-entry bookkeeping system.
  */
@@ -29,8 +29,9 @@ public class Entry {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private Long transactionId;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "transaction_id", nullable = false)
+    private Transaction transaction;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "account_id", nullable = false)
