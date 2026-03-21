@@ -1,0 +1,146 @@
+package com.selvora.application.ledger;
+
+import com.selvora.domain.ledger.*;
+import com.selvora.presentation.dto.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class LedgerServiceTest {
+
+    @Mock
+    private AccountRepository accountRepository;
+
+    @Mock
+    private TransactionRepository transactionRepository;
+
+    @Mock
+    private EntryRepository entryRepository;
+
+    @InjectMocks
+    private LedgerService ledgerService;
+
+    private Long testUserId = 1L;
+    private Account testAccount;
+
+    @BeforeEach
+    void setUp() {
+        testAccount = Account.builder()
+                .id(1L)
+                .ownerId(testUserId)
+                .accountNumber("TEST-001")
+                .name("Test Account")
+                .type(Account.AccountType.ASSET)
+                .subType(Account.AccountSubType.BANK_ACCOUNT)
+                .status(Account.AccountStatus.ACTIVE)
+                .build();
+    }
+
+    @Test
+    void testCreateAccount_Success() {
+        CreateAccountRequest request = CreateAccountRequest.builder()
+                .accountNumber("ACC-001")
+                .name("My Bank Account")
+                .type("ASSET")
+                .subType("BANK_ACCOUNT")
+                .description("Primary bank account")
+                .build();
+
+        when(accountRepository.existsByOwnerIdAndAccountNumber(testUserId, "ACC-001"))
+                .thenReturn(false);
+        when(accountRepository.save(any(Account.class)))
+                .thenReturn(testAccount);
+
+        AccountResponse response = ledgerService.createAccount(testUserId, request);
+
+        assertNotNull(response);
+        assertEquals("TEST-001", response.getAccountNumber());
+        assertEquals("Test Account", response.getName());
+        verify(accountRepository, times(1)).save(any(Account.class));
+    }
+
+    @Test
+    void testCreateAccount_DuplicateNumber() {
+        CreateAccountRequest request = CreateAccountRequest.builder()
+                .accountNumber("ACC-001")
+                .name("My Bank Account")
+                .type("ASSET")
+                .subType("BANK_ACCOUNT")
+                .build();
+
+        when(accountRepository.existsByOwnerIdAndAccountNumber(testUserId, "ACC-001"))
+                .thenReturn(true);
+
+        assertThrows(IllegalArgumentException.class, () -> 
+                ledgerService.createAccount(testUserId, request));
+    }
+
+    @Test
+    void testGetAccounts() {
+        when(accountRepository.findByOwnerId(testUserId))
+                .thenReturn(Arrays.asList(testAccount));
+        when(entryRepository.findByAccountId(testAccount.getId()))
+                .thenReturn(Arrays.asList());
+
+        List<AccountResponse> accounts = ledgerService.getAccounts(testUserId);
+
+        assertNotNull(accounts);
+        assertEquals(1, accounts.size());
+        assertEquals("TEST-001", accounts.get(0).getAccountNumber());
+    }
+
+    @Test
+    void testGetAccount_Success() {
+        when(accountRepository.findById(testAccount.getId()))
+                .thenReturn(Optional.of(testAccount));
+        when(entryRepository.findByAccountId(testAccount.getId()))
+                .thenReturn(Arrays.asList());
+
+        AccountResponse response = ledgerService.getAccount(testUserId, testAccount.getId());
+
+        assertNotNull(response);
+        assertEquals("TEST-001", response.getAccountNumber());
+    }
+
+    @Test
+    void testGetAccount_NotFound() {
+        when(accountRepository.findById(999L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> 
+                ledgerService.getAccount(testUserId, 999L));
+    }
+
+    @Test
+    void testCalculateNetWorth() {
+        Account asset = Account.builder()
+                .id(1L)
+                .type(Account.AccountType.ASSET)
+                .ownerId(testUserId)
+                .build();
+
+        when(accountRepository.findByOwnerId(testUserId))
+                .thenReturn(Arrays.asList(asset));
+        when(entryRepository.findByAccountId(1L))
+                .thenReturn(Arrays.asList());
+
+        BigDecimal netWorth = ledgerService.calculateNetWorth(testUserId);
+
+        assertNotNull(netWorth);
+        assertEquals(BigDecimal.ZERO, netWorth);
+    }
+}
