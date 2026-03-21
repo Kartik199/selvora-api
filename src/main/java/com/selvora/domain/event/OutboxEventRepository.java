@@ -12,13 +12,10 @@ import java.util.List;
 @Repository
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> {
 
-    /**
-     * Find all unpublished events, ordered by creation time (oldest first)
-     */
     List<OutboxEvent> findByPublishedFalseOrderByCreatedAtAsc();
 
     /**
-     * Count unpublished events (for monitoring)
+     * Monitoring
      */
     int countByPublishedFalse();
 }

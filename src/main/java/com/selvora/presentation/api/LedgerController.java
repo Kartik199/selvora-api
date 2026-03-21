@@ -24,12 +24,8 @@ public class LedgerController {
 
     private final LedgerService ledgerService;
 
-    // ==================== Account Endpoints ====================
-
     @PostMapping("/accounts")
-    public ResponseEntity<AccountResponse> createAccount(
-            @RequestHeader("X-User-ID") Long userId,
-            @RequestBody CreateAccountRequest request) {
+    public ResponseEntity<AccountResponse> createAccount(@RequestHeader("X-User-ID") Long userId, @RequestBody CreateAccountRequest request) {
         try {
             log.info("Creating account for user: {}", userId);
             AccountResponse response = ledgerService.createAccount(userId, request);
@@ -41,8 +37,7 @@ public class LedgerController {
     }
 
     @GetMapping("/accounts")
-    public ResponseEntity<List<AccountResponse>> getAccounts(
-            @RequestHeader("X-User-ID") Long userId) {
+    public ResponseEntity<List<AccountResponse>> getAccounts(@RequestHeader("X-User-ID") Long userId) {
         try {
             log.info("Fetching accounts for user: {}", userId);
             List<AccountResponse> accounts = ledgerService.getAccounts(userId);
@@ -54,9 +49,7 @@ public class LedgerController {
     }
 
     @GetMapping("/accounts/{id}")
-    public ResponseEntity<AccountResponse> getAccount(
-            @RequestHeader("X-User-ID") Long userId,
-            @PathVariable Long id) {
+    public ResponseEntity<AccountResponse> getAccount(@RequestHeader("X-User-ID") Long userId, @PathVariable Long id) {
         try {
             log.info("Fetching account: {} for user: {}", id, userId);
             AccountResponse account = ledgerService.getAccount(userId, id);
@@ -67,12 +60,8 @@ public class LedgerController {
         }
     }
 
-    // ==================== Transaction Endpoints ====================
-
     @PostMapping("/transactions")
-    public ResponseEntity<TransactionResponse> createTransaction(
-            @RequestHeader("X-User-ID") Long userId,
-            @RequestBody CreateTransactionRequest request) {
+    public ResponseEntity<TransactionResponse> createTransaction(@RequestHeader("X-User-ID") Long userId, @RequestBody CreateTransactionRequest request) {
         try {
             log.info("Creating transaction for user: {}", userId);
             TransactionResponse response = ledgerService.createTransaction(userId, request);
@@ -84,9 +73,7 @@ public class LedgerController {
     }
 
     @GetMapping("/transactions/{id}")
-    public ResponseEntity<TransactionResponse> getTransaction(
-            @RequestHeader("X-User-ID") Long userId,
-            @PathVariable Long id) {
+    public ResponseEntity<TransactionResponse> getTransaction(@RequestHeader("X-User-ID") Long userId, @PathVariable Long id) {
         try {
             log.info("Fetching transaction: {} for user: {}", id, userId);
             TransactionResponse transaction = ledgerService.getTransaction(userId, id);
@@ -98,20 +85,17 @@ public class LedgerController {
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<List<TransactionResponse>> getTransactions(
-            @RequestHeader("X-User-ID") Long userId,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+    public ResponseEntity<List<TransactionResponse>> getTransactions(@RequestHeader("X-User-ID") Long userId, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
         try {
             log.info("Fetching transactions for user: {} from {} to {}", userId, startDate, endDate);
-            
+
             if (startDate == null) {
                 startDate = LocalDate.now().minusYears(1);
             }
             if (endDate == null) {
                 endDate = LocalDate.now();
             }
-            
+
             List<TransactionResponse> transactions = ledgerService.getTransactions(userId, startDate, endDate);
             return ResponseEntity.ok(transactions);
         } catch (Exception e) {
@@ -121,9 +105,7 @@ public class LedgerController {
     }
 
     @PostMapping("/transactions/{id}/post")
-    public ResponseEntity<TransactionResponse> postTransaction(
-            @RequestHeader("X-User-ID") Long userId,
-            @PathVariable Long id) {
+    public ResponseEntity<TransactionResponse> postTransaction(@RequestHeader("X-User-ID") Long userId, @PathVariable Long id) {
         try {
             log.info("Posting transaction: {} for user: {}", id, userId);
             TransactionResponse response = ledgerService.postTransaction(userId, id);
@@ -134,24 +116,17 @@ public class LedgerController {
         }
     }
 
-    // ==================== Analytics Endpoints ====================
-
     @GetMapping("/net-worth")
-    public ResponseEntity<NetWorthResponse> getNetWorth(
-            @RequestHeader("X-User-ID") Long userId) {
+    public ResponseEntity<NetWorthResponse> getNetWorth(@RequestHeader("X-User-ID") Long userId) {
         try {
             log.info("Calculating net worth for user: {}", userId);
-            NetWorthResponse response = NetWorthResponse.builder()
-                    .netWorth(ledgerService.calculateNetWorth(userId))
-                    .build();
+            NetWorthResponse response = NetWorthResponse.builder().netWorth(ledgerService.calculateNetWorth(userId)).build();
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             log.error("Error calculating net worth", e);
             throw e;
         }
     }
-
-    // ==================== Exception Handlers ====================
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException e) {

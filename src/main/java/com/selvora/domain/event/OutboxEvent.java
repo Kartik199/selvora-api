@@ -7,24 +7,11 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
-/**
- * OutboxEvent entity - implements the Transactional Outbox pattern.
- *
- * When a domain event occurs, we:
- * 1. Save the aggregate (e.g., Transaction)
- * 2. Save the OutboxEvent in the SAME transaction
- * 3. Later, a background job publishes these events to EventBridge
- *
- * This ensures we NEVER lose events even if the system crashes.
- */
 @Entity
-@Table(name = "outbox_events", indexes = {
-        @Index(name = "idx_published", columnList = "published"),
-        @Index(name = "idx_aggregate", columnList = "aggregate_id, aggregate_type"),
-        @Index(name = "idx_created", columnList = "created_at")
-})
+@Table(name = "outbox_events", indexes = {@Index(name = "idx_published", columnList = "published"), @Index(name = "idx_aggregate", columnList = "aggregate_id, aggregate_type"), @Index(name = "idx_created", columnList = "created_at")})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -36,23 +23,23 @@ public class OutboxEvent {
     private Long id;
 
     @Column(nullable = false)
-    private Long aggregateId;                    // Entity ID
+    private Long aggregateId;
 
     @Column(nullable = false, length = 100)
-    private String aggregateType;                // "TRANSACTION", "INVESTMENT", etc.
+    private String aggregateType;
 
     @Column(nullable = false, length = 100)
-    private String eventType;                    // "TRANSACTION_POSTED", etc.
+    private String eventType;
 
     @Column(nullable = false, columnDefinition = "TEXT")
-    private String payload;                      // JSON serialized event
+    private String payload;
 
     @Column(nullable = false)
-    private Boolean published = false;           // Has this been published to EventBridge?
+    private Boolean published = false;
 
-    private LocalDateTime publishedAt;           // When was it published?
+    private LocalDateTime publishedAt;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;             // When was this event created?
+    private LocalDateTime createdAt;
 }

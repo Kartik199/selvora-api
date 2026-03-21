@@ -39,19 +39,10 @@ public class EventPublisher {
             String payload = objectMapper.writeValueAsString(event);
 
             // Create outbox event
-            OutboxEvent outboxEvent = OutboxEvent.builder()
-                    .aggregateId(event.getAggregateId())
-                    .aggregateType(event.getAggregateType())
-                    .eventType(event.getEventType())
-                    .payload(payload)
-                    .published(false)
-                    .build();
-
-            // Save to database
+            OutboxEvent outboxEvent = OutboxEvent.builder().aggregateId(event.getAggregateId()).aggregateType(event.getAggregateType()).eventType(event.getEventType()).payload(payload).published(false).build();
             outboxEventRepository.save(outboxEvent);
 
-            log.info("Event published to outbox: aggregateId={}, eventType={}",
-                    event.getAggregateId(), event.getEventType());
+            log.info("Event published to outbox: aggregateId={}, eventType={}", event.getAggregateId(), event.getEventType());
 
         } catch (Exception e) {
             log.error("Failed to publish event to outbox", e);

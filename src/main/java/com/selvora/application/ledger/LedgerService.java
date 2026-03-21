@@ -32,8 +32,13 @@ public class LedgerService {
         if (accountRepository.existsByOwnerIdAndAccountNumber(userId, request.getAccountNumber())) {
             throw new IllegalArgumentException("Account number already exists: " + request.getAccountNumber());
         }
-
-        Account account = Account.builder().ownerId(userId).accountNumber(request.getAccountNumber()).name(request.getName()).type(Account.AccountType.valueOf(request.getType())).subType(Account.AccountSubType.valueOf(request.getSubType())).status(Account.AccountStatus.ACTIVE).description(request.getDescription()).build();
+        Account account = Account.builder().
+                accountNumber(request.getAccountNumber()).
+                ownerId(userId).
+                name(request.getName()).
+                type(Account.AccountType.valueOf(request.getType())).
+                subType(Account.AccountSubType.valueOf(request.getSubType())).
+                status(Account.AccountStatus.ACTIVE).description(request.getDescription()).build();
 
         Account saved = accountRepository.save(account);
         log.info("Account created: {} for user: {}", saved.getAccountNumber(), userId);
@@ -75,7 +80,7 @@ public class LedgerService {
         for (EntryRequest entryRequest : request.getEntries()) {
             Account account = accountRepository.findById(entryRequest.getAccountId()).orElseThrow();
 
-            Entry entry = Entry.builder().transactionId(transaction.getId()).account(account).type(Entry.EntryType.valueOf(entryRequest.getType())).amount(entryRequest.getAmount()).description(entryRequest.getDescription()).referenceType(entryRequest.getReferenceType()).referenceId(entryRequest.getReferenceId()).unitPrice(entryRequest.getUnitPrice()).quantity(entryRequest.getQuantity()).build();
+            Entry entry = Entry.builder().transaction(transaction).account(account).type(Entry.EntryType.valueOf(entryRequest.getType())).amount(entryRequest.getAmount()).description(entryRequest.getDescription()).referenceType(entryRequest.getReferenceType()).referenceId(entryRequest.getReferenceId()).unitPrice(entryRequest.getUnitPrice()).quantity(entryRequest.getQuantity()).build();
 
             transaction.getEntries().add(entry);
         }
@@ -122,7 +127,6 @@ public class LedgerService {
         return transactionRepository.findByOwnerIdAndTransactionDateBetween(userId, startDate, endDate).stream().map(TransactionResponse::from).collect(Collectors.toList());
     }
 
-    // ==================== Helper Methods ====================
 
     private BigDecimal calculateAccountBalance(Long accountId) {
         List<Entry> entries = entryRepository.findByAccountId(accountId);
@@ -141,7 +145,6 @@ public class LedgerService {
         return accounts.stream().map(account -> {
             BigDecimal balance = calculateAccountBalance(account.getId());
 
-            // Assets and expenses are positive, others are subtracted
             if (account.getType() == Account.AccountType.ASSET || account.getType() == Account.AccountType.EXPENSE) {
                 return balance;
             } else {
