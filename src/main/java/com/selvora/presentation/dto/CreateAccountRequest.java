@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 
 /**
  * CreateAccountRequest DTO
- * Request to create a new account
  */
 @Data
 @NoArgsConstructor

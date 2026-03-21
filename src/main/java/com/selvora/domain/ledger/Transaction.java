@@ -13,16 +13,12 @@ import java.util.List;
 
 /**
  * Transaction Entity
- * 
+ * <p>
  * Represents a financial transaction with one or more entries.
  * Core rule: Sum of debits MUST equal sum of credits
  */
 @Entity
-@Table(name = "transactions", indexes = {
-        @Index(name = "idx_owner_id", columnList = "owner_id"),
-        @Index(name = "idx_transaction_date", columnList = "transaction_date"),
-        @Index(name = "idx_transaction_status", columnList = "status")
-})
+@Table(name = "transactions", indexes = {@Index(name = "idx_owner_id", columnList = "owner_id"), @Index(name = "idx_transaction_date", columnList = "transaction_date"), @Index(name = "idx_transaction_status", columnList = "status")})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -74,20 +70,14 @@ public class Transaction {
      * Get total amount of debit entries
      */
     public BigDecimal getTotalDebits() {
-        return entries.stream()
-                .filter(e -> e.getType() == Entry.EntryType.DEBIT)
-                .map(Entry::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return entries.stream().filter(e -> e.getType() == Entry.EntryType.DEBIT).map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**
      * Get total amount of credit entries
      */
     public BigDecimal getTotalCredits() {
-        return entries.stream()
-                .filter(e -> e.getType() == Entry.EntryType.CREDIT)
-                .map(Entry::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return entries.stream().filter(e -> e.getType() == Entry.EntryType.CREDIT).map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /**
@@ -104,9 +94,7 @@ public class Transaction {
      * Represents the status of a transaction
      */
     public enum TransactionStatus {
-        DRAFT("Draft"),
-        POSTED("Posted"),
-        CANCELLED("Cancelled");
+        DRAFT("Draft"), POSTED("Posted"), CANCELLED("Cancelled");
 
         private final String displayName;
 
