@@ -26,28 +26,15 @@
     </properties>
 
     <dependencies>
-
-        <!-- ============================================ -->
-        <!-- Spring Boot Core Dependencies               -->
-        <!-- ============================================ -->
-
-        <!-- Spring Boot Web Starter -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- Spring Boot Data JPA -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
-
-        <!-- ============================================ -->
-        <!-- Database & Migration Dependencies           -->
-        <!-- ============================================ -->
-
-        <!-- PostgreSQL JDBC Driver (REQUIRED for Flyway) -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -55,45 +42,27 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Flyway Database Migrations (Compatible with PostgreSQL 16) -->
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
             <version>10.15.0</version>
         </dependency>
 
-        <!-- PostgreSQL Dialect Support for Flyway (CRITICAL FIX!) -->
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
             <version>10.15.0</version>
         </dependency>
-
-        <!-- ============================================ -->
-        <!-- Lombok (Reduce boilerplate code)            -->
-        <!-- ============================================ -->
-
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
-
-        <!-- ============================================ -->
-        <!-- Phase 2: Event Processing Dependencies      -->
-        <!-- ============================================ -->
-
-        <!-- Jackson (JSON serialization for events) -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>2.15.2</version>
         </dependency>
-
-        <!-- ============================================ -->
-        <!-- Testing Dependencies                        -->
-        <!-- ============================================ -->
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -105,7 +74,6 @@
     <build>
         <plugins>
 
-            <!-- Spring Boot Maven Plugin -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
@@ -119,7 +87,6 @@
                 </configuration>
             </plugin>
 
-            <!-- Maven Compiler Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
