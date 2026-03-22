@@ -36,7 +36,7 @@ jobs:
 
       - name: Push to ECR
         run: |
-          aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin ${{ secrets.ECR_REGISTRY }}
+          aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${{ secrets.ECR_REGISTRY }}
           docker push ${{ secrets.ECR_REGISTRY }}/selvora-backend:latest
 
       - name: Update ECS service
@@ -44,15 +44,5 @@ jobs:
           aws ecs update-service \
             --cluster selvora-staging \
             --service selvora-backend \
-            --region ap-south-1 \
+            --region us-east-1 \
             --force-new-deployment
-
-      - name: Notify Slack
-        if: always()
-        uses: slackapi/slack-github-action@v1.24.0
-        with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
-          payload: |
-            {
-              "text": "Staging deployment ${{ job.status }}: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            }
