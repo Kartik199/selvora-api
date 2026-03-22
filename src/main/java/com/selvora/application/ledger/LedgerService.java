@@ -1,7 +1,5 @@
 package com.selvora.application.ledger;
 
-import com.selvora.application.event.EventPublisher;
-import com.selvora.domain.event.TransactionPostedEvent;
 import com.selvora.domain.ledger.*;
 import com.selvora.presentation.dto.*;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +23,6 @@ public class LedgerService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final EntryRepository entryRepository;
-    private final EventPublisher eventPublisher;
 
     @Transactional
     public AccountResponse createAccount(Long userId, CreateAccountRequest request) {
@@ -106,9 +103,6 @@ public class LedgerService {
         transaction.setStatus(Transaction.TransactionStatus.POSTED);
         Transaction saved = transactionRepository.save(transaction);
 
-        // ✨ NEW: Publish event so other systems know about this transaction
-        TransactionPostedEvent event = new TransactionPostedEvent(saved.getId(), userId, saved.getDescription(), saved.getAmount(), saved.getEntries().size());
-        eventPublisher.publish(event);
 
         log.info("Transaction posted: {} for user: {}", saved.getId(), userId);
 
