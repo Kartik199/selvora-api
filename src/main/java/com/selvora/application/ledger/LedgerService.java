@@ -137,14 +137,10 @@ public class LedgerService {
     public BigDecimal calculateNetWorth(Long userId) {
         List<Account> accounts = accountRepository.findByOwnerId(userId);
 
-        return accounts.stream().map(account -> {
-            BigDecimal balance = calculateAccountBalance(account.getId());
-
-            if (account.getType() == Account.AccountType.ASSET || account.getType() == Account.AccountType.EXPENSE) {
-                return balance;
-            } else {
-                return balance.negate();
-            }
-        }).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // debits-credits is positive for assets, negative for liabilities — sum directly gives Assets - Liabilities
+        return accounts.stream()
+                .filter(a -> a.getType() == Account.AccountType.ASSET || a.getType() == Account.AccountType.LIABILITY)
+                .map(account -> calculateAccountBalance(account.getId()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
