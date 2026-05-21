@@ -1,6 +1,7 @@
 package com.selvora.application.ledger;
 
 import com.selvora.domain.ledger.*;
+import com.selvora.infrastructure.exception.UnauthorizedException;
 import com.selvora.presentation.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +54,7 @@ public class LedgerService {
         Account account = accountRepository.findById(accountId).orElseThrow(() -> new IllegalArgumentException("Account not found: " + accountId));
 
         if (!account.getOwnerId().equals(userId)) {
-            throw new IllegalArgumentException("Unauthorized access to account");
+            throw new UnauthorizedException("Access denied to account");
         }
 
         BigDecimal balance = calculateAccountBalance(accountId);
@@ -63,11 +64,11 @@ public class LedgerService {
 
     @Transactional
     public TransactionResponse createTransaction(Long userId, CreateTransactionRequest request) {
-        // Validate all accounts belong to user
         for (EntryRequest entryRequest : request.getEntries()) {
-            Account account = accountRepository.findById(entryRequest.getAccountId()).orElseThrow(() -> new IllegalArgumentException("Account not found"));
+            Account account = accountRepository.findById(entryRequest.getAccountId())
+                    .orElseThrow(() -> new IllegalArgumentException("Account not found: " + entryRequest.getAccountId()));
             if (!account.getOwnerId().equals(userId)) {
-                throw new IllegalArgumentException("Unauthorized access to account");
+                throw new UnauthorizedException("Access denied to account");
             }
         }
 

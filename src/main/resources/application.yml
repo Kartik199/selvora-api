@@ -2,21 +2,24 @@ spring:
   application:
     name: selvora-backend
   
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/selvora}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
-    driver-class-name: org.postgresql.Driver
-  
   jpa:
     hibernate:
       ddl-auto: validate
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
 
   flyway:
-    enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+    enabled: true
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+logging:
+  level:
+    root: INFO
+    com.selvora: DEBUG

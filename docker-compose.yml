@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: selvora-postgres
+    environment:
+      POSTGRES_DB: selvora
+      POSTGRES_USER: selvora_user
+      POSTGRES_PASSWORD: selvora_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U selvora_user -d selvora" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - selvora-network
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: selvora-app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/selvora
+      SPRING_DATASOURCE_USERNAME: selvora_user
+      SPRING_DATASOURCE_PASSWORD: selvora_password
+      SPRING_PROFILES_ACTIVE: dev
+      APP_JWT_SECRET: sB1ddUdl1sOo901e54JtfeiLl7yT2Ls6B/GLdYoiCOA=
+      APP_JWT_EXPIRATION: 86400000
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - selvora-network
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  selvora-network:
+    driver: bridge
