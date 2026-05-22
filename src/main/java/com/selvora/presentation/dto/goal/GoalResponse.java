@@ -30,7 +30,7 @@ public class GoalResponse {
         return GoalResponse.builder()
                 .id(goal.getId())
                 .name(goal.getName())
-                .category(goal.getCategory().name())
+                .category(goal.getCategory())
                 .targetAmount(goal.getTargetAmount())
                 .targetDate(goal.getTargetDate())
                 .status(goal.getStatus().name())

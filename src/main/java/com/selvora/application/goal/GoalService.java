@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,12 +31,27 @@ public class GoalService {
     private final AccountRepository accountRepository;
     private final EntryRepository entryRepository;
 
+    private static final List<String> PREDEFINED_CATEGORIES = List.of(
+            "EMERGENCY_FUND", "VACATION", "HOME_PURCHASE", "VEHICLE",
+            "EDUCATION", "RETIREMENT", "WEDDING", "OTHER"
+    );
+
+    public List<String> getCategories(Long userId) {
+        List<String> userCategories = goalRepository.findDistinctCategoriesByOwnerId(userId);
+        List<String> merged = new ArrayList<>(PREDEFINED_CATEGORIES);
+        userCategories.stream()
+                .filter(c -> !merged.contains(c))
+                .forEach(merged::add);
+        return merged;
+    }
+
     @Transactional
     public GoalResponse createGoal(Long userId, CreateGoalRequest request) {
+        String category = request.getCategory().trim().toUpperCase().replace(' ', '_');
         Goal goal = Goal.builder()
                 .ownerId(userId)
                 .name(request.getName())
-                .category(Goal.GoalCategory.valueOf(request.getCategory()))
+                .category(category)
                 .targetAmount(request.getTargetAmount())
                 .targetDate(request.getTargetDate())
                 .status(Goal.GoalStatus.IN_PROGRESS)

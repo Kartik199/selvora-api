@@ -33,9 +33,8 @@ public class Goal {
     @Column(nullable = false, length = 255)
     private String name;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private GoalCategory category;
+    @Column(nullable = false, length = 100)
+    private String category;
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal targetAmount;
@@ -56,10 +55,6 @@ public class Goal {
     @UpdateTimestamp
     @Column(nullable = false)
     private LocalDateTime updatedAt;
-
-    public enum GoalCategory {
-        EMERGENCY_FUND, VACATION, HOME_PURCHASE, VEHICLE, EDUCATION, RETIREMENT, WEDDING, OTHER
-    }
 
     public enum GoalStatus {
         IN_PROGRESS, ACHIEVED, ABANDONED
