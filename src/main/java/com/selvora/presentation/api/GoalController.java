@@ -30,6 +30,12 @@ public class GoalController {
         return (Long) auth.getPrincipal();
     }
 
+    @GetMapping("/categories")
+    public ResponseEntity<List<String>> getCategories() {
+        Long userId = extractUserId();
+        return ResponseEntity.ok(goalService.getCategories(userId));
+    }
+
     @PostMapping
     public ResponseEntity<GoalResponse> createGoal(@Valid @RequestBody CreateGoalRequest request) {
         Long userId = extractUserId();
