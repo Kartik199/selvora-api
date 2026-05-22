@@ -191,7 +191,7 @@ public class GoalService {
     }
 
     private BigDecimal resolveAccountBalance(Long accountId) {
-        List<com.selvora.domain.ledger.Entry> entries = entryRepository.findByAccountId(accountId);
+        List<Entry> entries = entryRepository.findPostedByAccountId(accountId);
         BigDecimal debits = entries.stream()
                 .filter(e -> e.getType() == Entry.EntryType.DEBIT)
                 .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);

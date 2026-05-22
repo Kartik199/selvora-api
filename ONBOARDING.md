@@ -230,8 +230,12 @@ User
 
 ---
 
+## Swagger UI
+
+A live Swagger UI is available at `/swagger-ui.html` on any running instance (no token required to browse). Click the **Authorize** button at the top right, enter your Bearer token from the login response, and try any endpoint directly from the browser.
+
+The raw OpenAPI spec is at `/api-docs`.
+
 ## Backend Repo
 
-`github.com/Kartik199/selvora-api` — Spring Boot 3.4, Java 21, PostgreSQL 16
-
-After Category 8 ships, a Swagger UI will be live at `/swagger-ui.html` on the deployed instance for interactive exploration.
+Spring Boot 3.4, Java 21, PostgreSQL 16 — full source on GitHub.

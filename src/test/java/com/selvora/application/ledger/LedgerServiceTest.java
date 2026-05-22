@@ -96,7 +96,7 @@ class LedgerServiceTest {
     void testGetAccounts() {
         when(accountRepository.findByOwnerId(testUserId))
                 .thenReturn(Arrays.asList(testAccount));
-        when(entryRepository.findByAccountId(testAccount.getId()))
+        when(entryRepository.findPostedByAccountId(testAccount.getId()))
                 .thenReturn(Arrays.asList());
 
         List<AccountResponse> accounts = ledgerService.getAccounts(testUserId);
@@ -110,7 +110,7 @@ class LedgerServiceTest {
     void testGetAccount_Success() {
         when(accountRepository.findById(testAccount.getId()))
                 .thenReturn(Optional.of(testAccount));
-        when(entryRepository.findByAccountId(testAccount.getId()))
+        when(entryRepository.findPostedByAccountId(testAccount.getId()))
                 .thenReturn(Arrays.asList());
 
         AccountResponse response = ledgerService.getAccount(testUserId, testAccount.getId());
@@ -138,7 +138,7 @@ class LedgerServiceTest {
 
         when(accountRepository.findByOwnerId(testUserId))
                 .thenReturn(Arrays.asList(asset));
-        when(entryRepository.findByAccountId(1L))
+        when(entryRepository.findPostedByAccountId(1L))
                 .thenReturn(Arrays.asList());
 
         BigDecimal netWorth = ledgerService.calculateNetWorth(testUserId);
