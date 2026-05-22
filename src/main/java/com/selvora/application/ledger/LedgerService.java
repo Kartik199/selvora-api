@@ -124,7 +124,7 @@ public class LedgerService {
 
 
     private BigDecimal calculateAccountBalance(Long accountId) {
-        List<Entry> entries = entryRepository.findByAccountId(accountId);
+        List<Entry> entries = entryRepository.findPostedByAccountId(accountId);
 
         BigDecimal debitSum = entries.stream().filter(e -> e.getType() == Entry.EntryType.DEBIT).map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 

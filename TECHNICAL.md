@@ -39,7 +39,9 @@ com.selvora
 │   ├── investment/  # Asset, InvestmentLot, PriceHistory
 │   ├── loan/        # Loan, LoanSchedule
 │   ├── goal/        # Goal, GoalAssetLink
-│   └── recurring/   # RecurringEvent
+│   ├── recurring/   # RecurringEvent
+│   ├── outbox/      # OutboxEvent (transactional outbox pattern)
+│   └── user/        # User
 ├── application/     # Business logic services
 │   ├── auth/        # AuthService
 │   ├── ledger/      # LedgerService
@@ -47,19 +49,22 @@ com.selvora
 │   ├── loan/        # LoanService
 │   ├── goal/        # GoalService
 │   ├── analytics/   # AnalyticsService
-│   └── recurring/   # RecurringEventService
+│   ├── recurring/   # RecurringEventService
+│   └── outbox/      # OutboxEventPublisher, OutboxPoller, EmailNotificationService
 ├── presentation/    # Controllers + DTOs (request/response only)
 │   ├── api/         # REST controllers
+│   ├── controller/  # AuthController
 │   └── dto/         # Request/response objects
 └── infrastructure/  # Cross-cutting concerns
     ├── config/      # SecurityConfig, WebConfig
     ├── exception/   # GlobalExceptionHandler, UnauthorizedException
+    ├── repository/  # UserRepository
     └── security/    # JwtTokenProvider, JwtAuthenticationFilter
 ```
 
 This is a **layered architecture** — domain knows nothing about HTTP, controllers know nothing about persistence.
 
-### Database Schema (8 migrations, V1–V8)
+### Database Schema (9 migrations, V1–V9)
 
 | Migration | Tables Created |
 |---|---|
@@ -71,6 +76,7 @@ This is a **layered architecture** — domain knows nothing about HTTP, controll
 | V6 | `goals`, `goal_asset_links` |
 | V7 | Widen `goals.category` to `VARCHAR(100)` |
 | V8 | `recurring_events` |
+| V9 | `outbox_events` (transactional outbox) |
 
 ---
 
@@ -129,7 +135,15 @@ A second `@Scheduled` job runs daily at 8 AM. For every ACTIVE recurring event w
 
 Goal categories are free-form strings (not an enum) stored as `VARCHAR(100)`. Eight predefined suggestions are returned by `GET /api/v1/goals/categories`. Any custom category a user creates is appended to that list on subsequent calls — so categories self-document across the user's history.
 
-### 8. Global Exception Handling
+### 8. Transactional Outbox + Email Notifications
+
+Events such as EMI payments, goal achievement, and recurring reminders are recorded into an `outbox_events` table in the **same transaction** as the triggering write. A `@Scheduled` poller (every 60 s) reads pending events and dispatches email via `JavaMailSender`. Email sending can be disabled via `app.mail.enabled=false` — in that case the event is logged but marked processed. This keeps the write path non-blocking while guaranteeing at-least-once delivery.
+
+### 9. OpenAPI / Swagger UI
+
+Springdoc OpenAPI is wired into the application. The Swagger UI is live at `/swagger-ui.html` and the raw spec at `/api-docs`. Both are permitted without JWT so developers can explore the API interactively. All controllers carry `@Operation` and `@Tag` annotations; the bearer JWT scheme is declared globally on the application class.
+
+### 10. Global Exception Handling
 
 `@RestControllerAdvice` centralises all error responses. Controllers contain no try/catch. Error shapes:
 
@@ -139,7 +153,7 @@ Goal categories are free-form strings (not an enum) stored as `VARCHAR(100)`. Ei
 
 HTTP codes: 400 for `IllegalArgumentException` + `@Valid` failures, 401 for `UnauthorizedException`, 500 for anything unexpected.
 
-### 9. CORS
+### 11. CORS
 
 Configured in `WebConfig` for all origins on `/api/**` — suitable for the POC phase where both web and mobile clients hit the same API.
 
@@ -170,13 +184,31 @@ Configured in `WebConfig` for all origins on `/api/**` — suitable for the POC 
 
 ---
 
-## What Is Not Yet Built (Planned)
+## POC Scope — Complete
 
-| Category | What |
+All eight planned categories are shipped:
+
+| Category | Status |
 |---|---|
-| Category 2 | Transactional Outbox pattern, in-process Spring events, email notifications via JavaMailSender |
-| Category 8 | Integration tests (Testcontainers + real PostgreSQL), OpenAPI/Swagger, pagination, rate limiting |
-| Future | Budget engine, Tax P&L (LTCG/STCG), bank statement CSV import, financial health score |
+| Security & Auth (JWT FilterChain) | Done |
+| Event-Driven (Transactional Outbox, Email) | Done |
+| Investment Engine (Assets, Lots, Prices, Portfolio) | Done |
+| Loan Engine (Amortization, EMI, Payments) | Done |
+| Goal Engine (Progress, Asset/Account Links) | Done |
+| Analytics Engine (Enhanced Net Worth, Cash Flow, Loan Curves) | Done |
+| Recurring Events (SIP/EMI reminders, @Scheduled jobs) | Done |
+| Testing & Quality (Unit, Integration/Testcontainers, OpenAPI) | Done |
+
+**Potential next iterations:**
+
+| Feature | Notes |
+|---|---|
+| Budget engine | Monthly budget envelopes, overspend alerts |
+| Tax P&L | LTCG/STCG calculation from investment lots |
+| Bank statement import | CSV/OFX parsing, auto-categorisation |
+| Financial health score | Composite score from debt-to-income, savings rate, etc. |
+| Pagination | Cursor or page-based for large transaction/lot lists |
+| Rate limiting | Per-user request throttling at the API gateway layer |
 
 ---
 
@@ -197,8 +229,16 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 | Variable | Description |
 |---|---|
-| `APP_JWT_SECRET` | HS512 signing key, minimum 32 characters |
+| `APP_JWT_SECRET` | HS512 signing key, **minimum 64 characters** (512-bit key for HS512) |
 | `APP_JWT_EXPIRATION` | Token TTL in milliseconds (default: 86400000 = 24h) |
 | `SPRING_DATASOURCE_URL` | JDBC URL for PostgreSQL |
 | `SPRING_DATASOURCE_USERNAME` | DB username |
 | `SPRING_DATASOURCE_PASSWORD` | DB password |
+| `APP_MAIL_ENABLED` | `true` to send real emails, `false` (default) to log only |
+| `SPRING_MAIL_HOST` | SMTP host (e.g. `smtp.sendgrid.net`) |
+| `SPRING_MAIL_PORT` | SMTP port (e.g. `587`) |
+| `SPRING_MAIL_USERNAME` | SMTP username |
+| `SPRING_MAIL_PASSWORD` | SMTP password / API key |
+| `APP_MAIL_FROM` | From address (default: `noreply@selvora.in`) |
+
+**Swagger UI** is available at `/swagger-ui.html` once the app starts. No token is required to browse the spec — use the "Authorize" button to add your Bearer token and try endpoints interactively.

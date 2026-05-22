@@ -199,7 +199,7 @@ public class AnalyticsService {
     }
 
     private BigDecimal accountBalance(Long accountId) {
-        List<Entry> entries = entryRepository.findByAccountId(accountId);
+        List<Entry> entries = entryRepository.findPostedByAccountId(accountId);
         BigDecimal debits = entries.stream().filter(e -> e.getType() == Entry.EntryType.DEBIT)
                 .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal credits = entries.stream().filter(e -> e.getType() == Entry.EntryType.CREDIT)
