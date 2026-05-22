@@ -1,5 +1,6 @@
 package com.selvora.application.recurring;
 
+import com.selvora.application.outbox.OutboxEventPublisher;
 import com.selvora.domain.recurring.RecurringEvent;
 import com.selvora.domain.recurring.RecurringEventRepository;
 import com.selvora.infrastructure.exception.UnauthorizedException;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 public class RecurringEventService {
 
     private final RecurringEventRepository repository;
+    private final OutboxEventPublisher outboxEventPublisher;
 
     @Transactional
     public RecurringEventResponse create(Long userId, CreateRecurringEventRequest request) {
@@ -82,6 +85,12 @@ public class RecurringEventService {
                 event.setStatus(RecurringEvent.EventStatus.COMPLETED);
                 log.info("Recurring event {} completed (past end date)", event.getId());
             } else {
+                // Publish notification before advancing the date
+                outboxEventPublisher.publish(event.getOwnerId(), "RECURRING", event.getId(), "RECURRING_DUE", Map.of(
+                        "eventName", event.getName(),
+                        "eventType", event.getEventType().name(),
+                        "amount", event.getAmount()
+                ));
                 LocalDate next = event.nextDueDateAfter(today);
                 log.info("Advancing recurring event {} due date: {} → {}", event.getId(), event.getNextDueDate(), next);
                 event.setNextDueDate(next);

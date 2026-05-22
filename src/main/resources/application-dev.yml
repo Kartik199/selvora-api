@@ -1,7 +1,7 @@
 spring:
   application:
     name: selvora-backend
-  
+
   datasource:
     url: jdbc:postgresql://localhost:5432/selvora
     username: selvora_user
@@ -27,10 +27,16 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
+  mail:
+    host: ''
+
 app:
   jwt:
     secret: your-secret-key-must-be-at-least-32-characters-long-for-security-dev-only
     expiration: 86400000
+  mail:
+    enabled: false
+    from: noreply@selvora.in
 
 logging:
   level:
