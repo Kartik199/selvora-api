@@ -12,4 +12,6 @@ public interface AssetRepository extends JpaRepository<Asset, Long> {
     Optional<Asset> findByOwnerIdAndId(Long ownerId, Long id);
     List<Asset> findByTypeAndMfSchemeCodeIsNotNull(Asset.AssetType type);
     boolean existsByOwnerIdAndNameAndType(Long ownerId, String name, Asset.AssetType type);
+
+    List<Asset> findByTypeInAndSymbolIsNotNull(List<Asset.AssetType> types);
 }
