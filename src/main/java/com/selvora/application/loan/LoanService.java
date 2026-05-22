@@ -1,5 +1,6 @@
 package com.selvora.application.loan;
 
+import com.selvora.application.outbox.OutboxEventPublisher;
 import com.selvora.domain.loan.*;
 import com.selvora.infrastructure.exception.UnauthorizedException;
 import com.selvora.presentation.dto.loan.*;
@@ -11,9 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -23,6 +24,7 @@ public class LoanService {
 
     private final LoanRepository loanRepository;
     private final LoanScheduleRepository scheduleRepository;
+    private final OutboxEventPublisher outboxEventPublisher;
 
     @Transactional
     public LoanResponse createLoan(Long userId, CreateLoanRequest request) {
@@ -102,6 +104,15 @@ public class LoanService {
         LoanSchedule saved = scheduleRepository.save(installment);
         log.info("Payment recorded: loan {} installment {} paid on {} by user {}",
                 loanId, request.getInstallmentNumber(), request.getPaidDate(), userId);
+
+        LoanSummaryResponse summary = getLoanSummary(userId, loanId);
+        outboxEventPublisher.publish(userId, "LOAN", loanId, "EMI_PAID", Map.of(
+                "loanName", installment.getLoan().getName(),
+                "installmentNumber", request.getInstallmentNumber(),
+                "paidAmount", request.getPaidAmount(),
+                "outstandingPrincipal", summary.getOutstandingPrincipal()
+        ));
+
         return LoanScheduleResponse.from(saved);
     }
 

@@ -1,7 +1,9 @@
 package com.selvora.application.goal;
 
+import com.selvora.application.outbox.OutboxEventPublisher;
 import com.selvora.domain.goal.*;
 import com.selvora.domain.investment.*;
+import com.selvora.domain.ledger.Account;
 import com.selvora.domain.ledger.EntryRepository;
 import com.selvora.domain.ledger.AccountRepository;
 import com.selvora.domain.ledger.Entry;
@@ -16,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -25,6 +28,7 @@ public class GoalService {
 
     private final GoalRepository goalRepository;
     private final GoalAssetLinkRepository linkRepository;
+    private final OutboxEventPublisher outboxEventPublisher;
     private final AssetRepository assetRepository;
     private final InvestmentLotRepository lotRepository;
     private final PriceHistoryRepository priceHistoryRepository;
@@ -119,6 +123,14 @@ public class GoalService {
         goal.setStatus(Goal.GoalStatus.valueOf(status));
         Goal saved = goalRepository.save(goal);
         log.info("Goal {} status updated to {} by user {}", goalId, status, userId);
+
+        if (saved.getStatus() == Goal.GoalStatus.ACHIEVED) {
+            outboxEventPublisher.publish(userId, "GOAL", goalId, "GOAL_ACHIEVED", Map.of(
+                    "goalName", saved.getName(),
+                    "targetAmount", saved.getTargetAmount()
+            ));
+        }
+
         return buildResponse(saved, linkRepository.findByGoalId(goalId));
     }
 
@@ -191,9 +203,9 @@ public class GoalService {
 
     private String resolveLinkedName(GoalAssetLink.LinkedType type, Long linkedId) {
         if (type == GoalAssetLink.LinkedType.ASSET) {
-            return assetRepository.findById(linkedId).map(a -> a.getName()).orElse("Unknown Asset");
+            return assetRepository.findById(linkedId).map(Asset::getName).orElse("Unknown Asset");
         } else {
-            return accountRepository.findById(linkedId).map(a -> a.getName()).orElse("Unknown Account");
+            return accountRepository.findById(linkedId).map(Account::getName).orElse("Unknown Account");
         }
     }
 
