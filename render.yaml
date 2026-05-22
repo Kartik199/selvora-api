@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: selvora-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_JWT_SECRET
+        generateValue: true          # Render generates a secure random value
+      - key: APP_JWT_EXPIRATION
+        value: 86400000              # 24 hours
+      - key: APP_MAIL_ENABLED
+        value: false                 # set to true and add SMTP vars when ready
+      - key: DB_HOST
+        fromDatabase:
+          name: selvora-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: selvora-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: selvora-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: selvora-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: selvora-db
+          property: password
+
+databases:
+  - name: selvora-db
+    databaseName: selvora
+    user: selvora
+    plan: free
