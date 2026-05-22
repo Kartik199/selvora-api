@@ -42,9 +42,11 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 |---|---|---|
 | `APP_JWT_SECRET` | Yes | HS512 key — must be at least 64 characters |
 | `APP_JWT_EXPIRATION` | No | Token TTL in ms (default 86400000 = 24 h) |
-| `SPRING_DATASOURCE_URL` | Yes | JDBC URL for PostgreSQL |
-| `SPRING_DATASOURCE_USERNAME` | Yes | DB username |
-| `SPRING_DATASOURCE_PASSWORD` | Yes | DB password |
+| `DB_HOST` | Yes | PostgreSQL host |
+| `DB_PORT` | Yes | PostgreSQL port |
+| `DB_NAME` | Yes | Database name |
+| `DB_USER` | Yes | DB username |
+| `DB_PASSWORD` | Yes | DB password |
 | `APP_MAIL_ENABLED` | No | `true` to send real emails (default `false`) |
 | `SPRING_MAIL_HOST` | If mail on | SMTP host |
 | `SPRING_MAIL_PORT` | If mail on | SMTP port |
