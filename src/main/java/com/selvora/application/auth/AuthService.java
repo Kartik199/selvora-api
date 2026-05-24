@@ -23,22 +23,21 @@ public class AuthService {
     }
 
     public User register(String username, String email, String password) {
-        if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username already exists");
-        }
-
-        if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("email already exists");
+        if (userRepository.existsByUsername(username) || userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Username or email already registered");
         }
         User user = User.builder().username(username).email(email).password(passwordEncoder.encode(password)).build();
         return userRepository.save(user);
     }
 
     public String login(String username, String password) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UnauthorizedException("Invalid username or password"));
+        User user = userRepository.findByUsername(username).orElseGet(() -> {
+            log.warn("Failed login attempt — unknown username: {}", username);
+            throw new UnauthorizedException("Invalid username or password");
+        });
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
+            log.warn("Failed login attempt — wrong password for username: {}", username);
             throw new UnauthorizedException("Invalid username or password");
         }
 

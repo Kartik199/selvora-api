@@ -3,7 +3,7 @@ package com.selvora.integration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.*;
@@ -45,7 +45,7 @@ class LedgerIntegrationTest {
         r.add("management.health.mail.enabled", () -> "false");
     }
 
-    @MockBean
+    @MockitoBean
     JavaMailSender mailSender;
 
     @Autowired
