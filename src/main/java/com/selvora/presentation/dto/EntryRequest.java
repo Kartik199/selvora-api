@@ -1,5 +1,6 @@
 package com.selvora.presentation.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -22,6 +23,7 @@ public class EntryRequest {
 
     @NotBlank(message = "Entry type is required")
     @Pattern(regexp = "DEBIT|CREDIT", message = "Entry type must be DEBIT or CREDIT")
+    @Schema(allowableValues = {"DEBIT", "CREDIT"})
     private String type;
 
     @NotNull(message = "Entry amount is required")

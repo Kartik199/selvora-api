@@ -1,5 +1,6 @@
 package com.selvora.presentation.dto.recurring;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -15,6 +16,7 @@ public class CreateRecurringEventRequest {
     private String name;
 
     @NotBlank
+    @Schema(allowableValues = {"SIP", "EMI", "INSURANCE_PREMIUM", "RECURRING_DEPOSIT", "SUBSCRIPTION", "OTHER"})
     private String eventType;
 
     @NotNull
@@ -22,6 +24,7 @@ public class CreateRecurringEventRequest {
     private BigDecimal amount;
 
     @NotBlank
+    @Schema(allowableValues = {"DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"})
     private String frequency;
 
     @NotNull
