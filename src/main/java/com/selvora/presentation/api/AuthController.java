@@ -1,4 +1,4 @@
-package com.selvora.presentation.controller;
+package com.selvora.presentation.api;
 
 import com.selvora.application.auth.AuthService;
 import com.selvora.application.dto.auth.AuthResponse;
