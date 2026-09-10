@@ -34,6 +34,3 @@ build/
 
 # macOS
 **/.DS_Store
-
-# Local assistant working notes (not project documentation)
-CLAUDE.md
