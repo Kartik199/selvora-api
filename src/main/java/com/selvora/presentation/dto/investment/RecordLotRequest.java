@@ -1,5 +1,6 @@
 package com.selvora.presentation.dto.investment;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -16,6 +17,7 @@ public class RecordLotRequest {
 
     @NotNull
     @Pattern(regexp = "BUY|SELL", message = "lotType must be BUY or SELL")
+    @Schema(allowableValues = {"BUY", "SELL"})
     private String lotType;
 
     @NotNull
@@ -24,6 +26,8 @@ public class RecordLotRequest {
 
     @NotNull
     @Positive
+    @Schema(description = "Required for BUY (your actual purchase cost). Ignored for SELL — "
+            + "the server computes the true weighted-average cost basis from your holdings instead.")
     private BigDecimal costPerUnit;
 
     @NotNull

@@ -1,5 +1,6 @@
 package com.selvora.presentation.dto.loan;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -13,6 +14,7 @@ public class CreateLoanRequest {
     private String name;
 
     @NotBlank
+    @Schema(allowableValues = {"HOME_LOAN", "CAR_LOAN", "BIKE_LOAN", "PERSONAL_LOAN", "EDUCATION_LOAN", "GOLD_LOAN", "OTHER"})
     private String loanType;
 
     @NotNull
