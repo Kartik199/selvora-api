@@ -1,12 +1,11 @@
 package com.selvora.application.goal;
 
+import com.selvora.application.ledger.AccountBalanceCalculator;
 import com.selvora.application.outbox.OutboxEventPublisher;
 import com.selvora.domain.goal.*;
 import com.selvora.domain.investment.*;
 import com.selvora.domain.ledger.Account;
-import com.selvora.domain.ledger.EntryRepository;
 import com.selvora.domain.ledger.AccountRepository;
-import com.selvora.domain.ledger.Entry;
 import com.selvora.infrastructure.exception.UnauthorizedException;
 import com.selvora.presentation.dto.goal.*;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +32,7 @@ public class GoalService {
     private final InvestmentLotRepository lotRepository;
     private final PriceHistoryRepository priceHistoryRepository;
     private final AccountRepository accountRepository;
-    private final EntryRepository entryRepository;
+    private final AccountBalanceCalculator accountBalanceCalculator;
 
     private static final List<String> PREDEFINED_CATEGORIES = List.of(
             "EMERGENCY_FUND", "VACATION", "HOME_PURCHASE", "VEHICLE",
@@ -168,7 +167,7 @@ public class GoalService {
         if (type == GoalAssetLink.LinkedType.ASSET) {
             return resolveAssetValue(userId, linkedId);
         } else {
-            return resolveAccountBalance(linkedId);
+            return accountBalanceCalculator.resolve(linkedId);
         }
     }
 
@@ -188,17 +187,6 @@ public class GoalService {
         return priceHistoryRepository.findTopByAssetIdOrderByPriceDateDesc(assetId)
                 .map(ph -> finalNetUnits.multiply(ph.getPrice()).setScale(2, RoundingMode.HALF_UP))
                 .orElse(null);
-    }
-
-    private BigDecimal resolveAccountBalance(Long accountId) {
-        List<Entry> entries = entryRepository.findPostedByAccountId(accountId);
-        BigDecimal debits = entries.stream()
-                .filter(e -> e.getType() == Entry.EntryType.DEBIT)
-                .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal credits = entries.stream()
-                .filter(e -> e.getType() == Entry.EntryType.CREDIT)
-                .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return debits.subtract(credits).setScale(2, RoundingMode.HALF_UP);
     }
 
     private String resolveLinkedName(GoalAssetLink.LinkedType type, Long linkedId) {

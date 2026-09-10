@@ -1,5 +1,6 @@
 package com.selvora.application.analytics;
 
+import com.selvora.application.ledger.AccountBalanceCalculator;
 import com.selvora.domain.investment.*;
 import com.selvora.domain.ledger.*;
 import com.selvora.domain.loan.Loan;
@@ -29,17 +30,20 @@ public class AnalyticsService {
     private final PriceHistoryRepository priceHistoryRepository;
     private final LoanRepository loanRepository;
     private final LoanScheduleRepository scheduleRepository;
+    private final AccountBalanceCalculator accountBalanceCalculator;
 
     @Transactional(readOnly = true)
     public NetWorthResponse getEnhancedNetWorth(Long userId) {
         List<Account> accounts = accountRepository.findByOwnerId(userId);
+        Map<Long, BigDecimal> balances = accountBalanceCalculator.resolve(
+                accounts.stream().map(Account::getId).collect(Collectors.toList()));
 
         BigDecimal liquidAssets = BigDecimal.ZERO;
         BigDecimal totalLiabilities = BigDecimal.ZERO;
         List<NetWorthResponse.AllocationItem> allocation = new ArrayList<>();
 
         for (Account account : accounts) {
-            BigDecimal balance = accountBalance(account.getId());
+            BigDecimal balance = balances.getOrDefault(account.getId(), BigDecimal.ZERO);
             if (account.getType() == Account.AccountType.ASSET) {
                 liquidAssets = liquidAssets.add(balance);
                 if (balance.compareTo(BigDecimal.ZERO) > 0) {
@@ -196,15 +200,6 @@ public class AnalyticsService {
                             .build();
                 })
                 .collect(Collectors.toList());
-    }
-
-    private BigDecimal accountBalance(Long accountId) {
-        List<Entry> entries = entryRepository.findPostedByAccountId(accountId);
-        BigDecimal debits = entries.stream().filter(e -> e.getType() == Entry.EntryType.DEBIT)
-                .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal credits = entries.stream().filter(e -> e.getType() == Entry.EntryType.CREDIT)
-                .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return debits.subtract(credits);
     }
 
     private List<CashFlowResponse.CategoryBreakdown> toBreakdown(Map<String, BigDecimal> map) {
