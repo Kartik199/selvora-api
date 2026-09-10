@@ -4,8 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.selvora.domain.outbox.OutboxEvent;
 import com.selvora.domain.outbox.OutboxEventRepository;
-import com.selvora.domain.user.User;
-import com.selvora.infrastructure.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -22,22 +20,25 @@ public class OutboxEventProcessor {
 
     private final OutboxEventRepository repository;
     private final EmailNotificationService emailService;
-    private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
 
     // Runs in its own transaction so one event's failure can never roll back
     // an already-processed sibling from the same poll batch (whose email may
     // already have been sent) and cause it to be re-dispatched on the next poll.
+    // ownerEmail is resolved once per poll cycle by OutboxPoller (batched across the
+    // whole pending batch), not looked up here per event — avoids an N+1 on user
+    // lookups without breaking this method's per-event transaction isolation.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void processOne(Long eventId) {
+    public void processOne(Long eventId, String ownerEmail) {
         OutboxEvent event = repository.findById(eventId).orElseThrow();
 
         try {
             Map<String, Object> payload = objectMapper.readValue(
                     event.getPayload(), new TypeReference<>() {});
 
-            userRepository.findById(event.getOwnerId())
-                    .map(User::getEmail).ifPresent(email -> dispatch(event.getEventType(), email, payload));
+            if (ownerEmail != null) {
+                dispatch(event.getEventType(), ownerEmail, payload);
+            }
 
             event.setStatus(OutboxEvent.OutboxStatus.PROCESSED);
         } catch (Exception e) {
