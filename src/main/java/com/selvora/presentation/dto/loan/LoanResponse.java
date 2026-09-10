@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto.loan;
 
 import com.selvora.domain.loan.Loan;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,6 +16,7 @@ public class LoanResponse {
 
     private Long id;
     private String name;
+    @Schema(allowableValues = {"HOME_LOAN", "CAR_LOAN", "BIKE_LOAN", "PERSONAL_LOAN", "EDUCATION_LOAN", "GOLD_LOAN", "OTHER"})
     private String loanType;
     private BigDecimal principal;
     private BigDecimal interestRate;
@@ -22,6 +24,7 @@ public class LoanResponse {
     private LocalDate startDate;
     private BigDecimal emiAmount;
     private Long accountId;
+    @Schema(allowableValues = {"ACTIVE", "CLOSED", "PREPAID"})
     private String status;
     private String lender;
     private String notes;

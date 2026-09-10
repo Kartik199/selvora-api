@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto.loan;
 
 import com.selvora.domain.loan.LoanSchedule;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -19,6 +20,7 @@ public class LoanScheduleResponse {
     private BigDecimal interestComponent;
     private BigDecimal openingBalance;
     private BigDecimal closingBalance;
+    @Schema(allowableValues = {"PENDING", "PAID", "OVERDUE"})
     private String status;
     private LocalDate paidDate;
     private BigDecimal paidAmount;

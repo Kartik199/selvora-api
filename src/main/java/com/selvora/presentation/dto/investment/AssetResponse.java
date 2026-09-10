@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto.investment;
 
 import com.selvora.domain.investment.Asset;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,6 +16,7 @@ public class AssetResponse {
     private String name;
     private String symbol;
     private String isin;
+    @Schema(allowableValues = {"MUTUAL_FUND", "EQUITY", "ETF", "GOLD", "FIXED_DEPOSIT", "RECURRING_DEPOSIT", "NPS", "GOVERNMENT_SCHEME"})
     private String type;
     private String mfSchemeCode;
     private String description;

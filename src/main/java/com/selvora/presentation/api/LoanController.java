@@ -66,11 +66,11 @@ public class LoanController {
         return ResponseEntity.ok(loanService.getLoanSummary(userId, loanId));
     }
 
-    @Operation(summary = "Close loan")
+    @Operation(summary = "Close loan", description = "Marks a loan closed and returns its updated state — consistent with the other PATCH status-transition endpoints, which also return the updated resource rather than 204.")
     @PatchMapping("/{loanId}/close")
-    public ResponseEntity<Void> closeLoan(@CurrentUserId Long userId, @PathVariable Long loanId) {
-        loanService.closeLoan(userId, loanId);
+    public ResponseEntity<LoanResponse> closeLoan(@CurrentUserId Long userId, @PathVariable Long loanId) {
+        LoanResponse response = loanService.closeLoan(userId, loanId);
         log.info("Loan {} closed by user {}", loanId, userId);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(response);
     }
 }

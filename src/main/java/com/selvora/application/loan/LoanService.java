@@ -117,11 +117,12 @@ public class LoanService {
     }
 
     @Transactional
-    public void closeLoan(Long userId, Long loanId) {
+    public LoanResponse closeLoan(Long userId, Long loanId) {
         Loan loan = requireOwnedLoan(userId, loanId);
         loan.setStatus(Loan.LoanStatus.CLOSED);
-        loanRepository.save(loan);
+        Loan saved = loanRepository.save(loan);
         log.info("Loan {} closed by user {}", loanId, userId);
+        return LoanResponse.from(saved);
     }
 
     @Transactional(readOnly = true)

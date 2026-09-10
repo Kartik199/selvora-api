@@ -1,5 +1,6 @@
 package com.selvora.presentation.dto.analytics;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -23,6 +24,7 @@ public class LoanBalanceResponse {
         private BigDecimal openingBalance;
         private BigDecimal principalPaid;
         private BigDecimal interestPaid;
+        @Schema(allowableValues = {"PENDING", "PAID", "OVERDUE"})
         private String status;
     }
 }

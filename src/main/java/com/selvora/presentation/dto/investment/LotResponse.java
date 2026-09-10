@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto.investment;
 
 import com.selvora.domain.investment.InvestmentLot;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -16,6 +17,7 @@ public class LotResponse {
     private Long ownerId;
     private Long assetId;
     private String assetName;
+    @Schema(allowableValues = {"BUY", "SELL"})
     private String lotType;
     private BigDecimal units;
     private BigDecimal costPerUnit;

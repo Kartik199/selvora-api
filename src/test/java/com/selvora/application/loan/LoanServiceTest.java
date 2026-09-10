@@ -201,15 +201,19 @@ class LoanServiceTest {
     }
 
     @Test
-    void closeLoan_setsStatusToClosed() {
-        Loan loan = Loan.builder().id(loanId).ownerId(userId).status(Loan.LoanStatus.ACTIVE).build();
+    void closeLoan_setsStatusToClosed_andReturnsUpdatedLoan() {
+        Loan loan = Loan.builder().id(loanId).ownerId(userId).status(Loan.LoanStatus.ACTIVE)
+                .loanType(Loan.LoanType.PERSONAL_LOAN).build();
         when(loanRepository.findByIdAndOwnerId(loanId, userId)).thenReturn(Optional.of(loan));
+        when(loanRepository.save(any(Loan.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        loanService.closeLoan(userId, loanId);
+        LoanResponse response = loanService.closeLoan(userId, loanId);
 
         ArgumentCaptor<Loan> saved = ArgumentCaptor.forClass(Loan.class);
         verify(loanRepository).save(saved.capture());
         assertEquals(Loan.LoanStatus.CLOSED, saved.getValue().getStatus());
+        assertEquals("CLOSED", response.getStatus());
+        assertEquals(loanId, response.getId());
     }
 
     @Test
