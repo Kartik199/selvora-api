@@ -24,7 +24,7 @@ Selvora is a personal finance management backend built for the Indian market. It
 | Build | Maven | 3.9.x | Dependency management, lifecycle plugins |
 | Containerization | Docker + Docker Compose | — | Reproducible local dev, production image |
 | CI/CD | GitHub Actions + SonarCloud | — | Auto-merge on PR, static analysis gate |
-| Deployment | Railway / Render | — | PaaS with managed PostgreSQL |
+| Deployment | Render | — | PaaS with managed PostgreSQL |
 
 ---
 
