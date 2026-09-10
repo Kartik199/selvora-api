@@ -4,8 +4,10 @@ import com.selvora.domain.investment.Asset;
 import com.selvora.domain.investment.AssetRepository;
 import com.selvora.domain.investment.InvestmentLot;
 import com.selvora.domain.investment.InvestmentLotRepository;
+import com.selvora.domain.investment.PriceHistory;
 import com.selvora.domain.investment.PriceHistoryRepository;
 import com.selvora.presentation.dto.investment.LotResponse;
+import com.selvora.presentation.dto.investment.PortfolioResponse;
 import com.selvora.presentation.dto.investment.RecordLotRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -145,5 +147,59 @@ class InvestmentServiceTest {
 
         // netUnits = 100 - 40 = 60, totalCost = 6000 - 2400 = 3600 -> avg = 60.00
         assertEquals(0, response.getCostPerUnit().compareTo(new BigDecimal("60.0000")));
+    }
+
+    @Test
+    void getPortfolio_batchesLatestPriceLookup_oneQueryForAllHeldAssets() {
+        Long asset2Id = 20L;
+        Asset asset1 = testAsset();
+        Asset asset2 = Asset.builder().id(asset2Id).ownerId(userId).name("Second Fund").type(Asset.AssetType.EQUITY).build();
+
+        InvestmentLot lot1 = InvestmentLot.builder().ownerId(userId).asset(asset1)
+                .lotType(InvestmentLot.LotType.BUY).units(new BigDecimal("100")).costPerUnit(new BigDecimal("60"))
+                .acquisitionDate(LocalDate.of(2024, 1, 1)).build();
+        InvestmentLot lot2 = InvestmentLot.builder().ownerId(userId).asset(asset2)
+                .lotType(InvestmentLot.LotType.BUY).units(new BigDecimal("50")).costPerUnit(new BigDecimal("40"))
+                .acquisitionDate(LocalDate.of(2024, 1, 1)).build();
+
+        when(lotRepository.findByOwnerIdOrderByAcquisitionDateAsc(userId)).thenReturn(List.of(lot1, lot2));
+
+        PriceHistory price1 = PriceHistory.builder().asset(asset1).priceDate(LocalDate.of(2025, 1, 1))
+                .price(new BigDecimal("70")).source(PriceHistory.PriceSource.MANUAL).build();
+        when(priceHistoryRepository.findLatestPricesForAssets(anyList())).thenReturn(List.of(price1));
+
+        PortfolioResponse portfolio = investmentService.getPortfolio(userId);
+
+        assertEquals(2, portfolio.getHoldings().size());
+        // Exactly one batched call — never the old per-asset lookup.
+        verify(priceHistoryRepository, times(1)).findLatestPricesForAssets(anyList());
+        verify(priceHistoryRepository, never()).findTopByAssetIdOrderByPriceDateDesc(any());
+    }
+
+    @Test
+    void getPortfolio_assetWithNoPriceHistory_showsNullCurrentValueWithoutError() {
+        Asset asset1 = testAsset();
+        InvestmentLot lot1 = InvestmentLot.builder().ownerId(userId).asset(asset1)
+                .lotType(InvestmentLot.LotType.BUY).units(new BigDecimal("100")).costPerUnit(new BigDecimal("60"))
+                .acquisitionDate(LocalDate.of(2024, 1, 1)).build();
+
+        when(lotRepository.findByOwnerIdOrderByAcquisitionDateAsc(userId)).thenReturn(List.of(lot1));
+        when(priceHistoryRepository.findLatestPricesForAssets(anyList())).thenReturn(List.of());
+
+        PortfolioResponse portfolio = investmentService.getPortfolio(userId);
+
+        assertEquals(1, portfolio.getHoldings().size());
+        assertNull(portfolio.getHoldings().get(0).getCurrentPrice());
+        assertNull(portfolio.getHoldings().get(0).getCurrentValue());
+    }
+
+    @Test
+    void getPortfolio_noHoldings_skipsPriceLookupEntirely() {
+        when(lotRepository.findByOwnerIdOrderByAcquisitionDateAsc(userId)).thenReturn(List.of());
+
+        PortfolioResponse portfolio = investmentService.getPortfolio(userId);
+
+        assertEquals(0, portfolio.getHoldings().size());
+        verify(priceHistoryRepository, never()).findLatestPricesForAssets(anyList());
     }
 }
