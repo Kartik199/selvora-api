@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto.goal;
 
 import com.selvora.domain.goal.GoalAssetLink;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 public class GoalLinkResponse {
 
     private Long id;
+    @Schema(allowableValues = {"ASSET", "ACCOUNT"})
     private String linkedType;
     private Long linkedId;
     private String linkedName;

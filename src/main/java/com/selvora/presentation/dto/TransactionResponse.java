@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto;
 
 import com.selvora.domain.ledger.Transaction;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,10 +21,11 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 @Builder
 public class TransactionResponse {
-    
+
     private Long id;
     private String description;
     private LocalDate transactionDate;
+    @Schema(allowableValues = {"DRAFT", "POSTED", "CANCELLED"})
     private String status;
     private BigDecimal amount;
     private List<EntryResponse> entries;

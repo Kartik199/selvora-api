@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto.goal;
 
 import com.selvora.domain.goal.Goal;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,9 +16,11 @@ public class GoalResponse {
 
     private Long id;
     private String name;
+    @Schema(description = "Free-form — predefined suggestions plus any custom category the user has already used (see GET /api/v1/goals/categories); not a fixed enum")
     private String category;
     private BigDecimal targetAmount;
     private LocalDate targetDate;
+    @Schema(allowableValues = {"IN_PROGRESS", "ACHIEVED", "ABANDONED"})
     private String status;
     private String description;
     private LocalDateTime createdAt;

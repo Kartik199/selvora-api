@@ -1,6 +1,7 @@
 package com.selvora.presentation.dto;
 
 import com.selvora.domain.ledger.Entry;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,10 +18,11 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class EntryResponse {
-    
+
     private Long id;
     private Long accountId;
     private String accountName;
+    @Schema(allowableValues = {"DEBIT", "CREDIT"})
     private String type;
     private BigDecimal amount;
     private String description;
