@@ -61,12 +61,17 @@ public class InvestmentService {
     public LotResponse recordLot(Long userId, RecordLotRequest request) {
         Asset asset = requireOwnedAsset(userId, request.getAssetId());
 
+        InvestmentLot.LotType lotType = InvestmentLot.LotType.valueOf(request.getLotType());
+        BigDecimal costPerUnit = lotType == InvestmentLot.LotType.SELL
+                ? resolveSellCostBasis(userId, request.getAssetId(), request.getUnits())
+                : request.getCostPerUnit();
+
         InvestmentLot lot = InvestmentLot.builder()
                 .ownerId(userId)
                 .asset(asset)
-                .lotType(InvestmentLot.LotType.valueOf(request.getLotType()))
+                .lotType(lotType)
                 .units(request.getUnits())
-                .costPerUnit(request.getCostPerUnit())
+                .costPerUnit(costPerUnit)
                 .acquisitionDate(request.getAcquisitionDate())
                 .transactionId(request.getTransactionId())
                 .notes(request.getNotes())
@@ -76,6 +81,40 @@ public class InvestmentService {
         log.info("Lot recorded: {} {} units of asset {} for user {}",
                 saved.getLotType(), saved.getUnits(), asset.getName(), userId);
         return LotResponse.from(saved);
+    }
+
+    // A SELL lot's costPerUnit is the cost basis being removed from the holding (see
+    // getPortfolio() below, which subtracts units * costPerUnit from totalCost) — it must
+    // reflect the actual weighted-average acquisition cost, not whatever the client sends,
+    // since the client has no reliable way to know that figure. Also rejects selling more
+    // than is currently held: previously an over-sell wasn't validated at all, and
+    // getPortfolio() silently drops any asset whose net units end up <= 0, so an over-sell
+    // just made the asset vanish from the portfolio instead of surfacing an error.
+    private BigDecimal resolveSellCostBasis(Long userId, Long assetId, BigDecimal sellUnits) {
+        List<InvestmentLot> existingLots =
+                lotRepository.findByOwnerIdAndAssetIdOrderByAcquisitionDateAsc(userId, assetId);
+
+        BigDecimal netUnits = BigDecimal.ZERO;
+        BigDecimal totalCost = BigDecimal.ZERO;
+        for (InvestmentLot lot : existingLots) {
+            if (lot.getLotType() == InvestmentLot.LotType.BUY) {
+                netUnits = netUnits.add(lot.getUnits());
+                totalCost = totalCost.add(lot.getUnits().multiply(lot.getCostPerUnit()));
+            } else {
+                netUnits = netUnits.subtract(lot.getUnits());
+                totalCost = totalCost.subtract(lot.getUnits().multiply(lot.getCostPerUnit()));
+            }
+        }
+
+        if (netUnits.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Cannot sell: no holdings for this asset");
+        }
+        if (sellUnits.compareTo(netUnits) > 0) {
+            throw new IllegalArgumentException(
+                    "Cannot sell " + sellUnits + " units: only " + netUnits + " currently held");
+        }
+
+        return totalCost.divide(netUnits, 4, RoundingMode.HALF_UP);
     }
 
     @Transactional(readOnly = true)
