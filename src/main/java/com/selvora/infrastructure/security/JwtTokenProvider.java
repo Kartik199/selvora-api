@@ -17,7 +17,7 @@ public class JwtTokenProvider {
     private final long jwtExpirationInMs;
 
 
-    public JwtTokenProvider(@Value("${app.jwt.secret:your-256-bit-secret-key-must-be-at-least-256-bits-long-minimum-32-characters}") String secret, @Value("${app.jwt.expiration:86400000}") long expiration) {
+    public JwtTokenProvider(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiration:86400000}") long expiration) {
 
         if (secret.length() < 32) {
             throw new IllegalArgumentException("JWT secret must be at least 32 characters long");
