@@ -1,8 +1,8 @@
 package com.selvora.application.ledger;
 
+import com.selvora.application.ledger.AccountBalanceCalculator;
 import com.selvora.domain.ledger.Account;
 import com.selvora.domain.ledger.AccountRepository;
-import com.selvora.domain.ledger.EntryRepository;
 import com.selvora.domain.ledger.TransactionRepository;
 import com.selvora.presentation.dto.AccountResponse;
 import com.selvora.presentation.dto.CreateAccountRequest;
@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,7 +33,7 @@ class LedgerServiceTest {
     private TransactionRepository transactionRepository;
 
     @Mock
-    private EntryRepository entryRepository;
+    private AccountBalanceCalculator accountBalanceCalculator;
 
     @InjectMocks
     private LedgerService ledgerService;
@@ -96,8 +97,8 @@ class LedgerServiceTest {
     void testGetAccounts() {
         when(accountRepository.findByOwnerId(testUserId))
                 .thenReturn(Arrays.asList(testAccount));
-        when(entryRepository.findPostedByAccountId(testAccount.getId()))
-                .thenReturn(Arrays.asList());
+        when(accountBalanceCalculator.resolve(List.of(testAccount.getId())))
+                .thenReturn(Map.of());
 
         List<AccountResponse> accounts = ledgerService.getAccounts(testUserId);
 
@@ -110,8 +111,8 @@ class LedgerServiceTest {
     void testGetAccount_Success() {
         when(accountRepository.findById(testAccount.getId()))
                 .thenReturn(Optional.of(testAccount));
-        when(entryRepository.findPostedByAccountId(testAccount.getId()))
-                .thenReturn(Arrays.asList());
+        when(accountBalanceCalculator.resolve(testAccount.getId()))
+                .thenReturn(BigDecimal.ZERO);
 
         AccountResponse response = ledgerService.getAccount(testUserId, testAccount.getId());
 
@@ -138,8 +139,8 @@ class LedgerServiceTest {
 
         when(accountRepository.findByOwnerId(testUserId))
                 .thenReturn(Arrays.asList(asset));
-        when(entryRepository.findPostedByAccountId(1L))
-                .thenReturn(Arrays.asList());
+        when(accountBalanceCalculator.resolve(List.of(1L)))
+                .thenReturn(Map.of());
 
         BigDecimal netWorth = ledgerService.calculateNetWorth(testUserId);
 

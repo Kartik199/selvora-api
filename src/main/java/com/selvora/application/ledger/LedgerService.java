@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -23,7 +24,7 @@ public class LedgerService {
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
-    private final EntryRepository entryRepository;
+    private final AccountBalanceCalculator accountBalanceCalculator;
 
     @Transactional
     public AccountResponse createAccount(Long userId, CreateAccountRequest request) {
@@ -46,7 +47,13 @@ public class LedgerService {
 
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(Long userId) {
-        return accountRepository.findByOwnerId(userId).stream().map(account -> AccountResponse.from(account, calculateAccountBalance(account.getId()))).collect(Collectors.toList());
+        List<Account> accounts = accountRepository.findByOwnerId(userId);
+        Map<Long, BigDecimal> balances = accountBalanceCalculator.resolve(
+                accounts.stream().map(Account::getId).collect(Collectors.toList()));
+
+        return accounts.stream()
+                .map(account -> AccountResponse.from(account, balances.getOrDefault(account.getId(), BigDecimal.ZERO)))
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +64,7 @@ public class LedgerService {
             throw new UnauthorizedException("Access denied to account");
         }
 
-        BigDecimal balance = calculateAccountBalance(accountId);
+        BigDecimal balance = accountBalanceCalculator.resolve(accountId);
         return AccountResponse.from(account, balance);
     }
 
@@ -123,24 +130,15 @@ public class LedgerService {
     }
 
 
-    private BigDecimal calculateAccountBalance(Long accountId) {
-        List<Entry> entries = entryRepository.findPostedByAccountId(accountId);
-
-        BigDecimal debitSum = entries.stream().filter(e -> e.getType() == Entry.EntryType.DEBIT).map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal creditSum = entries.stream().filter(e -> e.getType() == Entry.EntryType.CREDIT).map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return debitSum.subtract(creditSum);
-    }
-
     @Transactional(readOnly = true)
     public BigDecimal calculateNetWorth(Long userId) {
-        List<Account> accounts = accountRepository.findByOwnerId(userId);
+        List<Long> accountIds = accountRepository.findByOwnerId(userId).stream()
+                .filter(a -> a.getType() == Account.AccountType.ASSET || a.getType() == Account.AccountType.LIABILITY)
+                .map(Account::getId)
+                .collect(Collectors.toList());
 
         // debits-credits is positive for assets, negative for liabilities — sum directly gives Assets - Liabilities
-        return accounts.stream()
-                .filter(a -> a.getType() == Account.AccountType.ASSET || a.getType() == Account.AccountType.LIABILITY)
-                .map(account -> calculateAccountBalance(account.getId()))
+        return accountBalanceCalculator.resolve(accountIds).values().stream()
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
