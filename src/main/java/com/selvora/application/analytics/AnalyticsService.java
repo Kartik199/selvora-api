@@ -24,7 +24,6 @@ public class AnalyticsService {
 
     private final AccountRepository accountRepository;
     private final EntryRepository entryRepository;
-    private final TransactionRepository transactionRepository;
     private final AssetRepository assetRepository;
     private final InvestmentLotRepository lotRepository;
     private final PriceHistoryRepository priceHistoryRepository;
@@ -125,40 +124,17 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public CashFlowResponse getCashFlow(Long userId, LocalDate from, LocalDate to) {
-        List<Account> incomeAccounts = accountRepository.findByOwnerIdAndType(userId, Account.AccountType.INCOME);
-        List<Account> expenseAccounts = accountRepository.findByOwnerIdAndType(userId, Account.AccountType.EXPENSE);
-
-        List<Transaction> postedInPeriod = transactionRepository
-                .findByOwnerIdAndTransactionDateBetween(userId, from, to).stream()
-                .filter(t -> t.getStatus() == Transaction.TransactionStatus.POSTED)
-                .collect(Collectors.toList());
-
-        Set<Long> postedTxnIds = postedInPeriod.stream().map(Transaction::getId).collect(Collectors.toSet());
-
         Map<String, BigDecimal> incomeBySubType = new LinkedHashMap<>();
         Map<String, BigDecimal> expenseBySubType = new LinkedHashMap<>();
 
-        for (Account acc : incomeAccounts) {
-            List<Entry> entries = entryRepository.findByAccountId(acc.getId()).stream()
-                    .filter(e -> postedTxnIds.contains(e.getTransaction().getId()))
-                    .collect(Collectors.toList());
-            BigDecimal credits = entries.stream()
-                    .filter(e -> e.getType() == Entry.EntryType.CREDIT)
-                    .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (credits.compareTo(BigDecimal.ZERO) > 0) {
-                incomeBySubType.merge(acc.getSubType().name(), credits, BigDecimal::add);
-            }
-        }
+        List<EntryRepository.CashFlowRow> rows = entryRepository.aggregateCashFlow(
+                userId, from, to, List.of(Account.AccountType.INCOME, Account.AccountType.EXPENSE));
 
-        for (Account acc : expenseAccounts) {
-            List<Entry> entries = entryRepository.findByAccountId(acc.getId()).stream()
-                    .filter(e -> postedTxnIds.contains(e.getTransaction().getId()))
-                    .collect(Collectors.toList());
-            BigDecimal debits = entries.stream()
-                    .filter(e -> e.getType() == Entry.EntryType.DEBIT)
-                    .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (debits.compareTo(BigDecimal.ZERO) > 0) {
-                expenseBySubType.merge(acc.getSubType().name(), debits, BigDecimal::add);
+        for (EntryRepository.CashFlowRow row : rows) {
+            if (row.getAccountType() == Account.AccountType.INCOME && row.getEntryType() == Entry.EntryType.CREDIT) {
+                incomeBySubType.merge(row.getSubType().name(), row.getTotal(), BigDecimal::add);
+            } else if (row.getAccountType() == Account.AccountType.EXPENSE && row.getEntryType() == Entry.EntryType.DEBIT) {
+                expenseBySubType.merge(row.getSubType().name(), row.getTotal(), BigDecimal::add);
             }
         }
 

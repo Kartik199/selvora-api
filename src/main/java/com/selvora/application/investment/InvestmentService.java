@@ -150,6 +150,11 @@ public class InvestmentService {
         Map<Long, List<InvestmentLot>> byAsset = lots.stream()
                 .collect(Collectors.groupingBy(l -> l.getAsset().getId()));
 
+        Map<Long, PriceHistory> latestPriceByAsset = byAsset.isEmpty()
+                ? Map.of()
+                : priceHistoryRepository.findLatestPricesForAssets(new ArrayList<>(byAsset.keySet())).stream()
+                        .collect(Collectors.toMap(ph -> ph.getAsset().getId(), ph -> ph));
+
         List<PortfolioResponse.HoldingResponse> holdings = new ArrayList<>();
         BigDecimal totalInvested = BigDecimal.ZERO;
         BigDecimal totalCurrentValue = BigDecimal.ZERO;
@@ -184,10 +189,10 @@ public class InvestmentService {
             BigDecimal gainLoss = null;
             BigDecimal gainLossPercent = null;
 
-            var latestPrice = priceHistoryRepository.findTopByAssetIdOrderByPriceDateDesc(assetId);
-            if (latestPrice.isPresent()) {
-                currentPrice = latestPrice.get().getPrice();
-                currentPriceDate = latestPrice.get().getPriceDate();
+            PriceHistory latestPrice = latestPriceByAsset.get(assetId);
+            if (latestPrice != null) {
+                currentPrice = latestPrice.getPrice();
+                currentPriceDate = latestPrice.getPriceDate();
                 currentValue = netUnits.multiply(currentPrice).setScale(2, RoundingMode.HALF_UP);
                 gainLoss = currentValue.subtract(totalCost).setScale(2, RoundingMode.HALF_UP);
                 if (totalCost.compareTo(BigDecimal.ZERO) != 0) {

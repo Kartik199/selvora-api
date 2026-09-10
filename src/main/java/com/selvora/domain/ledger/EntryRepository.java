@@ -30,4 +30,23 @@ public interface EntryRepository extends JpaRepository<Entry, Long> {
         Entry.EntryType getType();
         BigDecimal getTotal();
     }
+
+    // Cash flow for a date range, aggregated in SQL instead of loading every entry for
+    // every income/expense account and filtering by transaction membership in Java.
+    @Query("SELECT a.type AS accountType, a.subType AS subType, e.type AS entryType, SUM(e.amount) AS total " +
+            "FROM Entry e JOIN e.transaction t JOIN e.account a " +
+            "WHERE t.ownerId = :userId AND t.status = 'POSTED' " +
+            "AND t.transactionDate BETWEEN :from AND :to AND a.type IN :accountTypes " +
+            "GROUP BY a.type, a.subType, e.type")
+    List<CashFlowRow> aggregateCashFlow(@Param("userId") Long userId,
+                                         @Param("from") java.time.LocalDate from,
+                                         @Param("to") java.time.LocalDate to,
+                                         @Param("accountTypes") List<Account.AccountType> accountTypes);
+
+    interface CashFlowRow {
+        Account.AccountType getAccountType();
+        Account.AccountSubType getSubType();
+        Entry.EntryType getEntryType();
+        BigDecimal getTotal();
+    }
 }
