@@ -3,8 +3,6 @@ package com.selvora.application.outbox;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.selvora.domain.outbox.OutboxEvent;
 import com.selvora.domain.outbox.OutboxEventRepository;
-import com.selvora.domain.user.User;
-import com.selvora.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,13 +21,12 @@ class OutboxEventProcessorTest {
 
     @Mock private OutboxEventRepository repository;
     @Mock private EmailNotificationService emailService;
-    @Mock private UserRepository userRepository;
 
     private OutboxEventProcessor processor;
 
     @BeforeEach
     void setUp() {
-        processor = new OutboxEventProcessor(repository, emailService, userRepository, new ObjectMapper());
+        processor = new OutboxEventProcessor(repository, emailService, new ObjectMapper());
     }
 
     private OutboxEvent pendingEvent(Long id, String eventType, String payload) {
@@ -49,10 +46,8 @@ class OutboxEventProcessorTest {
         OutboxEvent event = pendingEvent(1L, "EMI_PAID",
                 "{\"loanName\":\"Car Loan\",\"paidAmount\":14572,\"installmentNumber\":1,\"outstandingPrincipal\":885428}");
         when(repository.findById(1L)).thenReturn(Optional.of(event));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(
-                User.builder().id(1L).email("user@selvora.in").build()));
 
-        processor.processOne(1L);
+        processor.processOne(1L, "user@selvora.in");
 
         ArgumentCaptor<OutboxEvent> saved = ArgumentCaptor.forClass(OutboxEvent.class);
         verify(repository).save(saved.capture());
@@ -67,7 +62,7 @@ class OutboxEventProcessorTest {
         OutboxEvent event = pendingEvent(2L, "EMI_PAID", "{ not valid json");
         when(repository.findById(2L)).thenReturn(Optional.of(event));
 
-        assertDoesNotThrow(() -> processor.processOne(2L));
+        assertDoesNotThrow(() -> processor.processOne(2L, "user@selvora.in"));
 
         ArgumentCaptor<OutboxEvent> saved = ArgumentCaptor.forClass(OutboxEvent.class);
         verify(repository).save(saved.capture());
@@ -82,12 +77,10 @@ class OutboxEventProcessorTest {
         OutboxEvent event = pendingEvent(3L, "EMI_PAID",
                 "{\"loanName\":\"Car Loan\",\"paidAmount\":14572,\"installmentNumber\":1,\"outstandingPrincipal\":885428}");
         when(repository.findById(3L)).thenReturn(Optional.of(event));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(
-                User.builder().id(1L).email("user@selvora.in").build()));
         doThrow(new RuntimeException("SMTP unreachable"))
                 .when(emailService).send(anyString(), anyString(), anyString());
 
-        assertDoesNotThrow(() -> processor.processOne(3L));
+        assertDoesNotThrow(() -> processor.processOne(3L, "user@selvora.in"));
 
         ArgumentCaptor<OutboxEvent> saved = ArgumentCaptor.forClass(OutboxEvent.class);
         verify(repository).save(saved.capture());
@@ -96,13 +89,14 @@ class OutboxEventProcessorTest {
     }
 
     @Test
-    void processOne_noUserFound_stillMarksProcessedWithoutSendingEmail() {
+    void processOne_noOwnerEmailResolved_stillMarksProcessedWithoutSendingEmail() {
+        // ownerEmail is null when OutboxPoller's batch lookup found no matching user —
+        // same situation the old per-event findById().isEmpty() path used to cover.
         OutboxEvent event = pendingEvent(4L, "EMI_PAID",
                 "{\"loanName\":\"Car Loan\",\"paidAmount\":14572,\"installmentNumber\":1,\"outstandingPrincipal\":885428}");
         when(repository.findById(4L)).thenReturn(Optional.of(event));
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        processor.processOne(4L);
+        processor.processOne(4L, null);
 
         ArgumentCaptor<OutboxEvent> saved = ArgumentCaptor.forClass(OutboxEvent.class);
         verify(repository).save(saved.capture());
@@ -114,7 +108,7 @@ class OutboxEventProcessorTest {
     void processOne_eventNotFound_throwsRatherThanSilentlyNoOp() {
         when(repository.findById(999L)).thenReturn(Optional.empty());
 
-        assertThrows(java.util.NoSuchElementException.class, () -> processor.processOne(999L));
+        assertThrows(java.util.NoSuchElementException.class, () -> processor.processOne(999L, "user@selvora.in"));
         verify(repository, never()).save(any());
     }
 }
