@@ -1,6 +1,5 @@
 package com.selvora.application.recurring;
 
-import com.selvora.application.outbox.OutboxEventPublisher;
 import com.selvora.domain.recurring.RecurringEvent;
 import com.selvora.domain.recurring.RecurringEventRepository;
 import com.selvora.infrastructure.exception.UnauthorizedException;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -23,7 +21,7 @@ import java.util.stream.Collectors;
 public class RecurringEventService {
 
     private final RecurringEventRepository repository;
-    private final OutboxEventPublisher outboxEventPublisher;
+    private final RecurringEventProcessor recurringEventProcessor;
 
     @Transactional
     public RecurringEventResponse create(Long userId, CreateRecurringEventRequest request) {
@@ -72,35 +70,26 @@ public class RecurringEventService {
         log.info("Recurring event {} deleted by user {}", id, userId);
     }
 
-    // Runs daily at 8 AM — advances nextDueDate for events that have passed
+    // Runs daily at 8 AM — advances nextDueDate for events that have passed.
+    // Not transactional itself: each event is processed independently via
+    // RecurringEventProcessor (its own REQUIRES_NEW transaction), so one event's failure
+    // can't roll back an already-processed sibling or abort the rest of the batch.
     @Scheduled(cron = "0 0 8 * * *")
-    @Transactional
     public void advanceDueDates() {
         LocalDate today = LocalDate.now();
         List<RecurringEvent> due = repository.findByStatusAndNextDueDateLessThanEqual(
                 RecurringEvent.EventStatus.ACTIVE, today);
+        if (due.isEmpty()) return;
 
         for (RecurringEvent event : due) {
-            if (event.getEndDate() != null && today.isAfter(event.getEndDate())) {
-                event.setStatus(RecurringEvent.EventStatus.COMPLETED);
-                log.info("Recurring event {} completed (past end date)", event.getId());
-            } else {
-                // Publish notification before advancing the date
-                outboxEventPublisher.publish(event.getOwnerId(), "RECURRING", event.getId(), "RECURRING_DUE", Map.of(
-                        "eventName", event.getName(),
-                        "eventType", event.getEventType().name(),
-                        "amount", event.getAmount()
-                ));
-                LocalDate next = event.nextDueDateAfter(today);
-                log.info("Advancing recurring event {} due date: {} → {}", event.getId(), event.getNextDueDate(), next);
-                event.setNextDueDate(next);
+            try {
+                recurringEventProcessor.processOne(event.getId(), today);
+            } catch (Exception e) {
+                log.error("Recurring event {} could not be processed this cycle: {}", event.getId(), e.getMessage());
             }
-            repository.save(event);
         }
 
-        if (!due.isEmpty()) {
-            log.info("Processed {} recurring event(s)", due.size());
-        }
+        log.info("Processed {} recurring event(s)", due.size());
     }
 
     private RecurringEvent requireOwned(Long userId, Long id) {
