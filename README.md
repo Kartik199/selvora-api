@@ -7,7 +7,7 @@ A production-quality Spring Boot backend that tracks your complete financial pic
 | Feature | Description |
 |---|---|
 | **Double-entry Ledger** | Every rupee moves through debit/credit entries; balances are always derived, never stored |
-| **Investment Portfolio** | Track mutual funds, equities, ETFs, gold, FDs; auto-fetch MF NAVs from mfapi.in |
+| **Investment Portfolio** | Track mutual funds, equities, ETFs, gold, FDs; auto-fetch MF NAVs from mfapi.in and equity/ETF/gold prices from Yahoo Finance |
 | **Loan Amortization** | Full EMI schedule generated at loan creation; track payments and outstanding principal |
 | **Goal Tracking** | Link investment assets or bank accounts to goals; see live progress percentage |
 | **Analytics** | Enhanced net worth (ledger + investments), cash flow by category, loan balance curves |
@@ -48,10 +48,11 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 | `DB_USER` | Yes | DB username |
 | `DB_PASSWORD` | Yes | DB password |
 | `APP_MAIL_ENABLED` | No | `true` to send real emails (default `false`) |
-| `SPRING_MAIL_HOST` | If mail on | SMTP host |
-| `SPRING_MAIL_PORT` | If mail on | SMTP port |
-| `SPRING_MAIL_USERNAME` | If mail on | SMTP username |
-| `SPRING_MAIL_PASSWORD` | If mail on | SMTP password / API key |
+| `APP_MAIL_HOST` | If mail on | SMTP host |
+| `APP_MAIL_PORT` | If mail on | SMTP port (default `587`) |
+| `APP_MAIL_USERNAME` | If mail on | SMTP username |
+| `APP_MAIL_PASSWORD` | If mail on | SMTP password / API key |
+| `APP_CORS_ALLOWED_ORIGINS` | No | Comma-separated allowed origins for `/api/**` (default `*`) |
 
 ## API Overview
 

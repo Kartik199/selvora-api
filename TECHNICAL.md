@@ -23,8 +23,8 @@ Selvora is a personal finance management backend built for the Indian market. It
 | Observability | Spring Boot Actuator | — | `/actuator/health` for container health checks |
 | Build | Maven | 3.9.x | Dependency management, lifecycle plugins |
 | Containerization | Docker + Docker Compose | — | Reproducible local dev, production image |
-| CI/CD | GitHub Actions + SonarCloud | — | Auto-merge on PR, static analysis gate |
-| Deployment | Railway / Render | — | PaaS with managed PostgreSQL |
+| CI/CD | GitHub Actions | — | `mvn verify` on push/PR, auto-merge to main on success |
+| Deployment | Render | — | PaaS with managed PostgreSQL |
 
 ---
 
@@ -94,7 +94,7 @@ Net Worth = Σ(ASSET account balances) + Σ(LIABILITY account balances)
 
 **Why this matters**: It makes the data model tamper-evident and audit-ready. Any inconsistency in the ledger is immediately visible.
 
-**Interview talking point**: Explaining why `calculateAccountBalance = debits - credits` gives the correct sign for both asset and liability accounts without special-casing.
+**Interview talking point**: Explaining why `debits - credits` gives the correct sign for both asset and liability accounts without special-casing. Computed via a single grouped SQL aggregate (`AccountBalanceCalculator`, batched across accounts) rather than loading entry rows into memory.
 
 ### 2. Stateless JWT Authentication
 
@@ -123,9 +123,14 @@ Goals can be linked to investment assets or ledger accounts. Progress is calcula
 
 This is a pull-on-read model — no background sync needed. The trade-off is that N+1 queries can occur for users with many goals; this is the primary candidate for caching in a future iteration.
 
-### 5. MF NAV Auto-Fetch (`@Scheduled`)
+### 5. Price Auto-Fetch (`@Scheduled`)
 
-A `@Scheduled` Spring job runs daily and calls [mfapi.in](https://mfapi.in) to fetch the latest NAV for all MUTUAL_FUND assets that have an `mfSchemeCode`. This is a free public API that serves all Indian mutual fund NAVs. The job is idempotent — it skips dates already present in `price_history`.
+Two independent `@Scheduled` jobs in `PriceScheduler` keep `price_history` current:
+
+- **MF NAVs** (weekdays, after NAVs publish): calls [mfapi.in](https://mfapi.in) for every MUTUAL_FUND asset with an `mfSchemeCode`. A free public API that serves all Indian mutual fund NAVs.
+- **Equity/ETF/gold prices** (weekdays, after NSE close): calls Yahoo Finance for every EQUITY, ETF, or GOLD asset with a `symbol` (e.g. `RELIANCE.NS`, `RELIANCE.BO`).
+
+Both jobs are idempotent — they skip dates already present in `price_history`.
 
 ### 6. Recurring Event Scheduler
 
@@ -237,10 +242,11 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 | `DB_USER` | DB username |
 | `DB_PASSWORD` | DB password |
 | `APP_MAIL_ENABLED` | `true` to send real emails, `false` (default) to log only |
-| `SPRING_MAIL_HOST` | SMTP host (e.g. `smtp.sendgrid.net`) |
-| `SPRING_MAIL_PORT` | SMTP port (e.g. `587`) |
-| `SPRING_MAIL_USERNAME` | SMTP username |
-| `SPRING_MAIL_PASSWORD` | SMTP password / API key |
+| `APP_MAIL_HOST` | SMTP host (e.g. `smtp.sendgrid.net`) |
+| `APP_MAIL_PORT` | SMTP port (e.g. `587`) |
+| `APP_MAIL_USERNAME` | SMTP username |
+| `APP_MAIL_PASSWORD` | SMTP password / API key |
 | `APP_MAIL_FROM` | From address (default: `noreply@selvora.in`) |
+| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated allowed origins for `/api/**` (default `*`) |
 
 **Swagger UI** is available at `/swagger-ui.html` once the app starts. No token is required to browse the spec — use the "Authorize" button to add your Bearer token and try endpoints interactively.
